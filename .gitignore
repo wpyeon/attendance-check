@@ -1,0 +1,11 @@
+build/bin/
+frontend/dist/
+frontend/node_modules/
+frontend/wailsjs/
+.DS_Store
+*.db
+# real employee data stays local
+data/
+
+# local dev config (scratch paths)
+.claude/

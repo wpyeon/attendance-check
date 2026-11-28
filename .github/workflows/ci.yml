@@ -1,0 +1,48 @@
+# Runs on every pull request and every push to main: tests + a full Windows build.
+# A red ✗ here means "don't merge / don't tag".
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      # Also generates the frontend bindings and frontend/dist, which the Go tests need (go:embed).
+      - name: Build
+        run: wails build -platform windows/amd64 -clean
+
+      - name: Test
+        run: go test ./...
+
+      - name: Keep the build for a few days
+        uses: actions/upload-artifact@v4
+        with:
+          name: attendance-check-${{ github.sha }}
+          path: build/bin/attendance-check.exe
+          retention-days: 7
